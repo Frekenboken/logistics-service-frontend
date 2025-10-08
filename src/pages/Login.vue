@@ -1,35 +1,61 @@
 <template>
-    <div>
-        <h1>Логин</h1>
-        <form @submit.prevent="login">
-            <input v-model="email" type="email" placeholder="Email" />
-            <input v-model="password" type="password" placeholder="Пароль" />
-            <button type="submit">Войти</button>
-        </form>
-        <p v-if="error">{{ error }}</p>
+  <div class="min-h-screen flex items-center justify-center bg-gray-100">
+    <div class="bg-white p-10 rounded-xl shadow-lg w-full max-w-md">
+      <h1 class="text-2xl font-bold mb-6 text-center text-blue-600">Вход</h1>
+
+      <form @submit.prevent="onSubmit" class="space-y-4">
+        <div>
+          <label class="block text-gray-700 mb-1">Email</label>
+          <input v-model="email" type="email" required
+                 class="text-accent-content w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-gray-700 mb-1">Пароль</label>
+          <input v-model="password" type="password" required
+                 class="text-accent-content w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+
+        <button :disabled="loading"
+                class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+          {{ loading ? 'Вход...' : 'Войти' }}
+        </button>
+      </form>
+
+      <p class="mt-4 text-gray-600 text-center">
+        Нет аккаунта? <router-link to="/register" class="text-green-600 hover:underline">Регистрация</router-link>
+      </p>
+
+      <p v-if="error" class="mt-3 text-red-500 text-center">{{ error }}</p>
     </div>
+  </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
-import axios from 'axios'
-import { useRouter } from 'vue-router'
-import router from '../router'
+import { useRouter, useRoute } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
 const email = ref('')
 const password = ref('')
-const error = ref('')
+const loading = ref(false)
+const error = ref(null)
 
-const login = async () => {
-    try {
-        const res = await axios.post('http://127.0.0.1:8000/login', {
-            email: email.value,
-            password: password.value,
-        })
-        console.log('Успешный логин:', res.data)
-        router.push('/')
-    } catch (err) {
-        error.value = 'Ошибка входа'
-    }
+const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
+
+const onSubmit = async () => {
+  loading.value = true
+  error.value = null
+  try {
+    await auth.login({ email: email.value, password: password.value })
+    const redirect = route.query.redirect || '/'
+    router.push(redirect)
+  } catch (err) {
+    error.value = err.response?.data?.detail || 'Ошибка входа'
+  } finally {
+    loading.value = false
+  }
 }
 </script>

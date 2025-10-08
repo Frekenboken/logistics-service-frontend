@@ -1,21 +1,41 @@
+// src/router/index.js
 import { createRouter, createWebHistory } from 'vue-router'
-
-// импортируем страницы
 import Home from '../pages/Home.vue'
 import Login from '../pages/Login.vue'
 import Register from '../pages/Register.vue'
+import Admin from '../pages/Admin.vue'
+import Manager from '../pages/Manager.vue'
+import Driver from '../pages/Driver.vue'
+import { useAuthStore } from '../stores/auth'
 
-// список маршрутов
 const routes = [
-  { path: '/', component: Home },
-  { path: '/login', component: Login },
-  { path: '/register', component: Register },
+  { path: '/', name: 'Home', component: Home },
+  { path: '/login', name: 'Login', component: Login },
+  { path: '/register', name: 'Register', component: Register },
+  { path: '/admin', name: 'Admin', component: Admin, meta: { requiresAuth: true } },
+  { path: '/manager', name: 'Manager', component: Manager, meta: { requiresAuth: true } },
+  { path: '/driver', name: 'Driver', component: Driver, meta: { requiresAuth: true } },
 ]
 
-// создаём роутер
 const router = createRouter({
-  history: createWebHistory(), // режим "истории", чтобы в адресе был /login
-  routes,
+  history: createWebHistory(),
+  routes
+})
+
+// Guard для приватных роутов
+router.beforeEach(async (to, from, next) => {
+  const auth = useAuthStore()
+  if (!auth.initialized) await auth.checkAuth()
+
+  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+    return next({ name: 'Login', query: { redirect: to.fullPath } })
+  }
+
+  if ((to.name === 'Login' || to.name === 'Register') && auth.isAuthenticated) {
+    return next({ name: 'Home' })
+  }
+
+  next()
 })
 
 export default router
